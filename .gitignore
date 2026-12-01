@@ -1,0 +1,4 @@
+.DS_Store
+*.zip
+# Internal meeting notes and Claude context: keep local, the repo is public
+CLAUDE.md

@@ -1,0 +1,100 @@
+/* Member price block. Change the variables to match the store's colours.
+   Sizes are in em, not rem: Dawn sets 1rem = 10px, so rem sizes come out tiny there. */
+.mpb {
+  --mpb-bg: #f8f1e7;              /* cream row */
+  --mpb-accent: #a8661a;          /* crown, pill text, tier, link hover */
+  --mpb-pill: #f6dfc0;            /* "Save" pill */
+  --mpb-ink: #1d1a16;             /* text */
+  --mpb-line: rgba(0, 0, 0, 0.12); /* dividers */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75em 1em;
+  margin: 0.75em 0;
+  padding: 0.75em 1.1em;
+  border-radius: 12px;
+  background: var(--mpb-bg);
+  color: var(--mpb-ink);
+}
+.mpb[hidden],
+.mpb [hidden] {
+  display: none !important;
+}
+
+.mpb__crown {
+  flex: none;
+  width: 1.6em;
+  height: 1.6em;
+  padding-right: 1em;
+  border-right: 1px solid var(--mpb-line);
+  box-sizing: content-box;
+  color: var(--mpb-accent);
+}
+
+.mpb__price {
+  flex: 1 1 0; /* take the space next to the crown and wrap inside, instead of dropping below it */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 0.9em;
+  min-width: 0;
+}
+.mpb__label,
+.mpb__amount {
+  font-family: var(--font-heading-family, inherit); /* the theme's heading font (Dawn variable) */
+}
+.mpb__label {
+  font-size: 1.05em;
+  font-weight: 600;
+}
+.mpb__amount {
+  font-size: 1.6em;
+  font-weight: 700;
+  line-height: 1;
+}
+.mpb__pill {
+  padding: 0.2em 0.75em;
+  border-radius: 999px;
+  background: var(--mpb-pill);
+  color: var(--mpb-accent);
+  font-size: 0.8em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mpb__tier {
+  color: var(--mpb-accent);
+  font-size: 0.8em;
+  font-weight: 600;
+}
+
+.mpb__cta {
+  flex: none;
+  padding-left: 1em;
+  border-left: 1px solid var(--mpb-line);
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mpb__cta:hover {
+  color: var(--mpb-accent);
+}
+
+/* Phones: the link drops to its own line under the price */
+@media (max-width: 480px) {
+  .mpb__cta {
+    width: 100%;
+    padding: 0.6em 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--mpb-line);
+  }
+}
+
+/* Blog / landing page use (sections/member-price-block.liquid) */
+.mpb-section {
+  margin: 2em auto;
+}
+.mpb-section__title {
+  color: inherit;
+  font-weight: 600;
+}

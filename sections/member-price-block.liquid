@@ -1,0 +1,30 @@
+{%- comment -%}
+  Member price for a chosen product, for pages that are not the product page
+  (blog posts, landing pages). It does not touch any Add to Cart button.
+  On the product page, render the snippet instead (see README.md).
+{%- endcomment -%}
+{%- assign featured = section.settings.product | default: product -%}
+{%- if featured != blank -%}
+  <div class="page-width mpb-section">
+    {%- if section.settings.show_title -%}
+      <a class="mpb-section__title" href="{{ featured.url }}">{{ featured.title }}</a>
+    {%- endif -%}
+    {% render 'member-price-block',
+      product: featured,
+      membership_url: section.settings.membership_url,
+      swap_button: false
+    %}
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Member price",
+  "settings": [
+    { "type": "product", "id": "product", "label": "Product" },
+    { "type": "checkbox", "id": "show_title", "label": "Show product title", "default": true },
+    { "type": "url", "id": "membership_url", "label": "Membership page" }
+  ],
+  "presets": [{ "name": "Member price" }]
+}
+{% endschema %}

@@ -1,0 +1,79 @@
+{%- comment -%}
+  Member price block (reusable). Render it anywhere a product is known:
+    {% render 'member-price-block', product: product %}
+
+  Optional params, with their defaults:
+    membership_url     '/pages/membership'   "Purchase membership" link
+    buy_label          'Buy at Member Price' Add to Cart label for members
+    fallback_discount  11                    % off when a variant has no member price (placeholder)
+    status_cookie      'mp_status'           values: member / non_member / missing = guest
+    tier_cookie        'mp_tier'             e.g. Gold
+    swap_button        true                  false = never touch the page's Add to Cart (blog use)
+    button_selector    first add button inside a /cart/add form
+
+  Member price for each variant, first one found:
+    1. variant metafield custom.member_price (money)
+    2. product metafield custom.member_price (money)
+    3. variant price minus fallback_discount %, rounded down to a whole unit
+  The block stays hidden when the member price is not below the normal price.
+{%- endcomment -%}
+{%- liquid
+  assign variant = product.selected_or_first_available_variant
+  assign membership_url = membership_url | default: '/pages/membership'
+  assign buy_label = buy_label | default: 'Buy at Member Price'
+  assign fallback_discount = fallback_discount | default: 11
+  assign status_cookie = status_cookie | default: 'mp_status'
+  assign tier_cookie = tier_cookie | default: 'mp_tier'
+  assign button_selector = button_selector | default: 'form[action*="/cart/add"] [name="add"], form[action*="/cart/add"] [type="submit"]'
+  assign keep_percent = 100 | minus: fallback_discount
+-%}
+{{ 'member-price-block.css' | asset_url | stylesheet_tag }}
+
+<div
+  class="mpb"
+  data-member-price
+  data-variant-id="{{ variant.id }}"
+  data-status-cookie="{{ status_cookie | escape }}"
+  data-tier-cookie="{{ tier_cookie | escape }}"
+  data-buy-label="{{ buy_label | escape }}"
+  {% if swap_button != false %}data-button-selector="{{ button_selector | escape }}"{% endif %}
+  hidden
+>
+  <svg class="mpb__crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/></svg>
+
+  <div class="mpb__price">
+    <span class="mpb__label">Member Price</span>
+    <span class="mpb__amount" data-amount></span>
+    <span class="mpb__pill" data-save></span>
+    <span class="mpb__tier" data-tier hidden></span>
+  </div>
+
+  {%- comment -%} State 1: guest {%- endcomment -%}
+  <a class="mpb__cta" data-show="guest" href="{{ routes.account_login_url }}?return_url={{ request.path | url_encode }}" hidden>Login to unlock &rarr;</a>
+  {%- comment -%} State 2: signed in, not a member {%- endcomment -%}
+  <a class="mpb__cta" data-show="non_member" href="{{ membership_url }}" hidden>Purchase membership &rarr;</a>
+  {%- comment -%} State 3: member: no link here; the JS relabels Add to Cart {%- endcomment -%}
+
+  {%- comment -%} Member price for every variant, so the JS can update it when the shopper picks another variant {%- endcomment -%}
+  <script type="application/json" data-variants>
+    {
+    {%- for v in product.variants -%}
+      {%- liquid
+        assign member_money = v.metafields.custom.member_price.value | default: product.metafields.custom.member_price.value
+        if member_money != blank
+          assign member_cents = member_money.amount | times: 100 | round
+        else
+          assign member_cents = v.price | times: keep_percent | divided_by: 100 | divided_by: 100 | times: 100
+        endif
+        assign save_cents = v.price | minus: member_cents
+      -%}
+      "{{ v.id }}": {
+        "price": {{ member_cents | money_without_trailing_zeros | json }},
+        "save": {{ save_cents | money_without_trailing_zeros | json }},
+        "show": {% if save_cents > 0 %}true{% else %}false{% endif %}
+      }{% unless forloop.last %},{% endunless %}
+    {%- endfor -%}
+    }
+  </script>
+</div>
+<script src="{{ 'member-price-block.js' | asset_url }}" defer></script>

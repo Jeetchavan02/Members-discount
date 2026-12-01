@@ -1,0 +1,109 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Member price block preview</title>
+<!--
+  Local preview, no Shopify needed. Serve over http so cookies work:
+    python3 -m http.server 8765   then open http://localhost:8765/preview.html
+  The .mpb markup below is what snippets/member-price-block.liquid outputs.
+  The "fake theme" script copies Dawn's habits so the button swap is tested:
+  an installments form that comes first, a <span> label, and an async label reset on variant change.
+-->
+<link rel="stylesheet" href="assets/member-price-block.css">
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; background: #fbf8f4; color: #1d1a16; max-width: 640px; margin: 32px auto; padding: 0 20px; --font-heading-family: Georgia, serif; }
+  h1, .price { font-family: Georgia, serif; margin: 0; }
+  .price { font-size: 2.2em; font-weight: 700; margin: 4px 0 8px; }
+  .switcher { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+  .switcher button { padding: 8px 14px; border: 1px solid #ccc; border-radius: 8px; background: #fff; cursor: pointer; }
+  .switcher button.on { background: #1d1a16; color: #fff; }
+  select { padding: 8px; margin: 8px 0 16px; }
+  .add { display: flex; justify-content: space-between; width: 100%; padding: 16px 20px; border: 0; border-radius: 10px; background: #1d1a16; color: #fff; font-size: 1.1em; cursor: pointer; }
+  .add:disabled { opacity: .5; cursor: not-allowed; }
+  hr { margin: 40px 0 24px; }
+</style>
+
+<div class="switcher">
+  <button data-status="">Guest</button>
+  <button data-status="non_member">Signed in, not member</button>
+  <button data-status="member">Member (Gold)</button>
+</div>
+
+<h1>Daily Nourishing Face Serum</h1>
+<div class="price" id="price">₹899</div>
+
+<!-- Dawn puts an installments form (also /cart/add, no button) before the real one -->
+<form action="/cart/add" class="installment"><input type="hidden" name="id" value="1"></form>
+
+<div class="mpb" data-member-price data-variant-id="1"
+     data-status-cookie="mp_status" data-tier-cookie="mp_tier" data-buy-label="Buy at Member Price"
+     data-button-selector='form[action*="/cart/add"] [name="add"], form[action*="/cart/add"] [type="submit"]' hidden>
+  <svg class="mpb__crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/></svg>
+  <div class="mpb__price">
+    <span class="mpb__label">Member Price</span>
+    <span class="mpb__amount" data-amount></span>
+    <span class="mpb__pill" data-save></span>
+    <span class="mpb__tier" data-tier hidden></span>
+  </div>
+  <a class="mpb__cta" data-show="guest" href="#login" hidden>Login to unlock &rarr;</a>
+  <a class="mpb__cta" data-show="non_member" href="#membership" hidden>Purchase membership &rarr;</a>
+  <script type="application/json" data-variants>
+    { "1": { "price": "₹799", "save": "₹100", "show": true },
+      "2": { "price": "₹1,099", "save": "₹200", "show": true },
+      "3": { "price": "₹1,799", "save": "₹200", "show": true } }
+  </script>
+</div>
+
+<form action="/cart/add" id="product-form">
+  <select name="id" id="variant">
+    <option value="1">30 ml · ₹899</option>
+    <option value="2">50 ml · ₹1,299</option>
+    <option value="3">100 ml · ₹1,999 (sold out)</option>
+  </select>
+  <button type="submit" name="add" class="add"><span>Add to cart</span><span aria-hidden="true">→</span></button>
+</form>
+
+<hr>
+<p><strong>Blog use</strong> (section with swap_button: false; must never touch the button above)</p>
+<div class="mpb" data-member-price data-variant-id="9"
+     data-status-cookie="mp_status" data-tier-cookie="mp_tier" data-buy-label="Buy at Member Price" hidden>
+  <svg class="mpb__crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/></svg>
+  <div class="mpb__price">
+    <span class="mpb__label">Member Price</span>
+    <span class="mpb__amount" data-amount></span>
+    <span class="mpb__pill" data-save></span>
+    <span class="mpb__tier" data-tier hidden></span>
+  </div>
+  <a class="mpb__cta" data-show="guest" href="#login" hidden>Login to unlock &rarr;</a>
+  <a class="mpb__cta" data-show="non_member" href="#membership" hidden>Purchase membership &rarr;</a>
+  <script type="application/json" data-variants>{ "9": { "price": "₹2,000", "save": "₹500", "show": true } }</script>
+</div>
+
+<script src="assets/member-price-block.js"></script>
+<script>
+  // Fake theme: on variant change, update the main price and reset the button label a moment later (like Dawn)
+  var prices = { 1: '₹899', 2: '₹1,299', 3: '₹1,999' };
+  document.getElementById('variant').addEventListener('change', function (e) {
+    var id = e.target.value, button = document.querySelector('#product-form .add');
+    document.getElementById('price').textContent = prices[id];
+    setTimeout(function () {
+      button.disabled = id === '3';
+      button.querySelector('span').textContent = id === '3' ? 'Sold out' : 'Add to cart';
+    }, 150);
+  });
+  document.getElementById('product-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    alert('Would post: ' + new URLSearchParams(new FormData(e.target)).toString());
+  });
+
+  // State switcher: sets the cookies and reloads
+  document.querySelectorAll('.switcher button').forEach(function (b) {
+    b.onclick = function () {
+      document.cookie = 'mp_status=' + b.dataset.status + ';path=/';
+      document.cookie = 'mp_tier=' + (b.dataset.status === 'member' ? 'Gold' : '') + ';path=/';
+      location.reload();
+    };
+    var current = (document.cookie.match(/(?:^|; )mp_status=([^;]*)/) || [])[1] || '';
+    b.classList.toggle('on', b.dataset.status === current);
+  });
+</script>
