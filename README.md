@@ -8,6 +8,11 @@ A cream row under the product price: crown | Member Price | ₹799 | Save ₹100
 | `non_member` | price row + "Purchase membership →" |
 | `member` | price row + tier badge (cookie `mp_tier`), no link; Add to Cart reads "Buy at Member Price" |
 
+## Screenshots
+
+![All three states on desktop](screenshots/1-desktop-states.png)
+![All three states on mobile](screenshots/2-mobile-states.png)
+
 ## Files
 
 | File | What it is |
